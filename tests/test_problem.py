@@ -152,3 +152,36 @@ class TestProblem(unittest.TestCase):
         self.assertIsNone(reloaded.b)
         self.assertIsNone(reloaded.lb)
         self.assertIsNone(reloaded.ub)
+
+    def test_save_load_sparse(self):
+        """Saving and loading a sparse problem preserves all matrices."""
+        P, q, G, h, A, b, _, _ = self.problem.unpack()
+        lb = np.full(q.shape, -1.0)
+        ub = np.full(q.shape, 1.0)
+        for p_cls in (spa.csc_matrix, spa.dia_matrix):
+            with self.subTest(P_type=p_cls.__name__):
+                problem = Problem(
+                    p_cls(P),
+                    q,
+                    spa.csc_matrix(G),
+                    h,
+                    spa.csc_matrix(A),
+                    b,
+                    lb,
+                    ub,
+                )
+                with tempfile.TemporaryDirectory() as tmpdir:
+                    save_path = f"{tmpdir}/problem.npz"
+                    problem.save(save_path)
+                    reloaded = Problem.load(save_path)
+                self.assertIsNotNone(reloaded.P)
+                self.assertIsNotNone(reloaded.G)
+                self.assertIsNotNone(reloaded.A)
+                self.assertTrue(np.allclose(reloaded.P, P))
+                self.assertTrue(np.allclose(reloaded.q, q))
+                self.assertTrue(np.allclose(reloaded.G, G))
+                self.assertTrue(np.allclose(reloaded.h, h))
+                self.assertTrue(np.allclose(reloaded.A, A))
+                self.assertTrue(np.allclose(reloaded.b, b))
+                self.assertTrue(np.allclose(reloaded.lb, lb))
+                self.assertTrue(np.allclose(reloaded.ub, ub))
