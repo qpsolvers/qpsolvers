@@ -229,11 +229,11 @@ class Problem:
             Tuple ``(P, q, G, h, A, b, lb, ub)`` of problem matrices.
         """
         return (
-            self.P.toarray() if isinstance(self.P, spa.csc_matrix) else self.P,
+            self.P.toarray() if spa.issparse(self.P) else self.P,
             self.q,
-            self.G.toarray() if isinstance(self.G, spa.csc_matrix) else self.G,
+            self.G.toarray() if spa.issparse(self.G) else self.G,
             self.h,
-            self.A.toarray() if isinstance(self.A, spa.csc_matrix) else self.A,
+            self.A.toarray() if spa.issparse(self.A) else self.A,
             self.b,
             self.lb,
             self.ub,
@@ -401,20 +401,17 @@ class Problem:
             ``.npz`` extension will be appended to the filename if it is not
             already there.
         """
+        P, q, G, h, A, b, lb, ub = self.unpack_as_dense()
         np.savez(
             file,
-            P=(
-                self.P.toarray()
-                if isinstance(self.P, spa.csc_matrix)
-                else self.P
-            ),
-            q=self.q,
-            G=np.array(self.G),
-            h=np.array(self.h),
-            A=np.array(self.A),
-            b=np.array(self.b),
-            lb=np.array(self.lb),
-            ub=np.array(self.ub),
+            P=P,
+            q=q,
+            G=np.array(G),
+            h=np.array(h),
+            A=np.array(A),
+            b=np.array(b),
+            lb=np.array(lb),
+            ub=np.array(ub),
         )
 
     @staticmethod
