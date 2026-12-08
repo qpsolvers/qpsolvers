@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Helper functions to remove infinite inequalities from problems
+- NPPro: CI tests and an `nppro` installation extra (Python 3.12+)
 - PDHCG: CPU CI tests and a `pdhcg` installation extra for version 0.4.0+
 - Solution: `dual_feasibility()` check on inequality multipliers
 - Tests for the condition number of a problem
@@ -18,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - CICD: Don't build qpSWIFT in documentation workflow
 - CVXOPT: drop infinite inequalities rather than clamp them to a large value
+- NPPro: replace the commercial C++ interface by the open-source (MIT) Python package, which adds positive semidefinite and linear programs, dual multipliers, certificates of infeasibility and unboundedness, warm start and an optional presolve
 - PDHCG: support per-solve device selection and CPU thread parameters
 - Solution: `is_optimal()` also checks dual feasibility
 - Transfer copyright notices to a single NOTICE file

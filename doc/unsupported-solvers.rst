@@ -10,12 +10,6 @@ HPIPM
 .. automodule:: qpsolvers.solvers.hpipm_
     :members:
 
-NPPro
-=====
-
-.. automodule:: qpsolvers.solvers.nppro_
-    :members:
-
 qpOASES
 =======
 
