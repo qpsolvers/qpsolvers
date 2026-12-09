@@ -3,16 +3,21 @@
 #
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
-"""Solver interface for NPPro.
+"""Solver interface for `NPPro <https://github.com/ottapav/nppro>`__.
 
-The NPPro solver implements an enhanced Newton Projection with Proportioning
-method for strictly convex quadratic programming. Currently, it is designed for
-dense problems only.
+NPPro implements the Newton Projection with Proportioning method
+[Otta2025]_, an active-set method for convex quadratic and linear programs
+with box and affine constraints. It handles positive definite and positive
+semidefinite cost matrices as well as linear programs, and reports verified
+certificates of infeasibility and unboundedness. It is designed for dense
+problems of small to medium size.
+
+**Warm-start:** this solver interface supports warm starting 🔥
 """
 
 import time
 import warnings
-from typing import Optional
+from typing import Any, Optional
 
 import nppro
 import numpy as np
@@ -21,9 +26,51 @@ from ..problem import Problem
 from ..solution import Solution
 
 
+def _options(kwargs: dict[str, Any]) -> dict[str, Any]:
+    """Translate generic solver settings to NPPro options.
+
+    ``eps_abs`` sets ``tol_primal`` and ``tol_dual``, ``eps_rel`` sets
+    ``tol_rel`` (absolute and relative tolerances, as for OSQP). A
+    ``time_limit`` of zero or less means no limit. Options named in NPPro's
+    own terms pass unchanged.
+    """
+    out = dict(kwargs)
+    eps_abs = out.pop("eps_abs", None)
+    eps_rel = out.pop("eps_rel", None)
+    if eps_abs is not None:
+        out.setdefault("tol_primal", eps_abs)
+        out.setdefault("tol_dual", eps_abs)
+    if eps_rel is not None:
+        out.setdefault("tol_rel", eps_rel)
+    if out.get("time_limit") is not None and out["time_limit"] <= 0:
+        del out["time_limit"]
+    return out
+
+
+def _has_impossible_bound(
+    h: Optional[np.ndarray],
+    b: Optional[np.ndarray],
+    lb: Optional[np.ndarray],
+    ub: Optional[np.ndarray],
+) -> bool:
+    """Check for a lower bound at +inf or an upper bound at -inf."""
+    for bound, bad in (
+        (h, -np.inf),
+        (b, np.inf),
+        (b, -np.inf),
+        (lb, np.inf),
+        (ub, -np.inf),
+    ):
+        if bound is not None and np.any(bound == bad):
+            return True
+    return False
+
+
 def nppro_solve_problem(
     problem: Problem,
     initvals: Optional[np.ndarray] = None,
+    verbose: bool = False,
+    presolve: bool = False,
     **kwargs,
 ) -> Solution:
     """Solve a quadratic program using NPPro.
@@ -33,114 +80,134 @@ def nppro_solve_problem(
     problem :
         Quadratic program to solve.
     initvals :
-        Warm-start guess vector.
+        Warm-start guess vector for the primal solution.
+    verbose :
+        Set to `True` to print out extra information.
+    presolve :
+        Reduce the rows of the constraint matrix first (empty, singleton and
+        parallel rows, see :func:`nppro.presolve`). The solution still refers
+        to the original problem.
 
     Returns
     -------
     :
-        Solution returned by the solver.
+        Solution returned by the solver. Its ``extras`` hold the NPPro
+        ``status`` (a name of :class:`nppro.Status`: ``"OPTIMAL"``,
+        ``"OPTIMAL_INACCURATE"``, ``"INFEASIBLE"``, ``"UNBOUNDED"``,
+        ``"MAX_ITER"``, ``"TIME_LIMIT"``, ``"INTERRUPTED"`` or
+        ``"NUMERICAL_ERROR"``), its ``message``, the number of iterations
+        ``iter`` and, for infeasible and unbounded problems, the
+        ``certificate`` (a Farkas vector or a ray).
+
+    Raises
+    ------
+    ValueError
+        If the cost matrix is not symmetric (up to a relative 1e-6) or not
+        positive semidefinite, or if the problem data contain NaN values.
 
     Notes
     -----
-    All other keyword arguments are forwarded as options to NPPro. For
-    instance, you can call ``nppro_solve_qp(P, q, G, h, MaxIter=15)``.
-    For a quick overview, the solver accepts the following settings:
+    Keyword arguments are forwarded to :class:`nppro.Options`, with
+    ``eps_abs`` and ``eps_rel`` translated (see below). For instance, we can
+    call ``nppro_solve_qp(P, q, G, h, eps_abs=1e-8, max_iter=500)``. The
+    solver settings include the following:
 
     .. list-table::
        :widths: 30 70
        :header-rows: 1
 
        * - Name
-         - Effect
-       * - ``MaxIter``
-         - Maximum number of iterations.
-       * - ``SkipPreprocessing``
-         - Skip preprocessing phase or not.
-       * - ``SkipPhaseOne``
-         - Skip feasible starting point finding or not.
-       * - ``InfVal``
-         - Values are assumed to be infinite above this threshold.
-       * - ``HessianUpdates``
-         - Enable Hessian updates or not.
+         - Description
+       * - ``max_iter``
+         - Maximum number of active-set iterations.
+       * - ``time_limit``
+         - Run time limit in seconds (zero or less: no limit).
+       * - ``eps_abs``
+         - Absolute tolerance, sets ``tol_primal`` and ``tol_dual``.
+       * - ``eps_rel``
+         - Relative tolerance, sets ``tol_rel``.
+       * - ``tol_primal``
+         - Tolerance on constraint violation.
+       * - ``tol_dual``
+         - Tolerance on the optimality residuals.
+       * - ``prox_rho``
+         - Weight of the proximal term for a semidefinite cost matrix.
+
+    Check out the `NPPro documentation
+    <https://github.com/ottapav/nppro>`__ for all available options.
+
+    An ``OPTIMAL_INACCURATE`` status (a KKT point whose residuals miss the
+    tolerance by what the rounding errors of the problem allow) counts as
+    found, with a warning.
+
+    NPPro is compiled by numba on first use and cached on disk: the first
+    solve after installing it takes about a minute. Call ``nppro.compile()``
+    once beforehand to move that cost out of the first solve.
     """
     build_start_time = time.perf_counter()
     P, q, G, h, A, b, lb, ub = problem.unpack_as_dense()
+    if _has_impossible_bound(h, b, lb, ub):
+        solution = Solution(problem)
+        solution.found = False
+        solution.extras = {
+            "status": "INFEASIBLE",
+            "iter": 0,
+            "message": "a bound is +inf from below or -inf from above",
+        }
+        return solution
 
-    n = P.shape[0]
-    m_iq = G.shape[0] if G is not None else 0
-    m_eq = A.shape[0] if A is not None else 0
-    m = m_iq + m_eq
-
-    A_ = None
-    l_ = None
-    u_ = None
-    lb_ = np.full(q.shape, -np.inf)
-    ub_ = np.full(q.shape, +np.inf)
+    # One block of affine rows [G; A]: -inf <= G x <= h and b <= A x <= b
+    rows, lbA, ubA = [], [], []
     if G is not None and h is not None:
-        A_ = G
-        l_ = np.full(h.shape, -np.inf)
-        u_ = h
+        rows.append(G)
+        lbA.append(np.full(h.shape, -np.inf))
+        ubA.append(h)
     if A is not None and b is not None:
-        A_ = A if A_ is None else np.vstack([A_, A])
-        l_ = b if l_ is None else np.hstack([l_, b])
-        u_ = b if u_ is None else np.hstack([u_, b])
-    if lb is not None:
-        lb_ = lb
-    if ub is not None:
-        ub_ = ub
+        rows.append(A)
+        lbA.append(b)
+        ubA.append(b)
+    m_ineq = 0 if G is None else G.shape[0]
 
-    # Create solver object
-    solver = nppro.CreateSolver(n, m)
+    nppro_problem = nppro.Problem(
+        P,
+        q,
+        np.vstack(rows) if rows else None,
+        lb,
+        ub,
+        np.concatenate(lbA) if lbA else None,
+        np.concatenate(ubA) if ubA else None,
+    )
+    options = nppro.Options(verbose=verbose, **_options(kwargs))
+    if presolve:
+        solver = nppro.Solver(nppro.presolve(nppro_problem), options)
+    else:
+        solver = nppro.Solver(nppro_problem, options)
 
-    # Use options from input if provided, defaults otherwise
-    max_iter = kwargs.get("MaxIter", 100)
-    skip_preprocessing = kwargs.get("SkipPreprocessing", False)
-    skip_phase_one = kwargs.get("SkipPhaseOne", False)
-    inf_val = kwargs.get("InfVal", 1e16)
-    hessian_updates = kwargs.get("HessianUpdates", True)
-
-    # Set options
-    solver.setOption_MaxIter(max_iter)
-    solver.setOption_SkipPreprocessing(skip_preprocessing)
-    solver.setOption_SkipPhaseOne(skip_phase_one)
-    solver.setOption_InfVal(inf_val)
-    solver.setOption_HessianUpdates(hessian_updates)
-
-    x0 = np.full(q.shape, 0)
-    if initvals is not None:
-        x0 = initvals
-
-    # Conversion to datatype supported by the solver's C++ interface
-    P = np.asarray(P, order="C", dtype=np.float64)
-    q = np.asarray(q, order="C", dtype=np.float64)
-    A_ = np.asarray(A_, order="C", dtype=np.float64)
-    l_ = np.asarray(l_, order="C", dtype=np.float64)
-    u_ = np.asarray(u_, order="C", dtype=np.float64)
-    lb_ = np.asarray(lb_, order="C", dtype=np.float64)
-    ub_ = np.asarray(ub_, order="C", dtype=np.float64)
-    x0 = np.asarray(x0, order="C", dtype=np.float64)
-
-    # Call solver
     solve_start_time = time.perf_counter()
-    x, fval, exitflag, iter_ = solver.solve(P, q, A_, l_, u_, lb_, ub_, x0)
+    result = solver.solve(initvals)
     solve_end_time = time.perf_counter()
 
-    # Store solution
-    exitflag_success = 1
     solution = Solution(problem)
-    solution.found = exitflag == exitflag_success and not np.isnan(x).any()
-    if not solution.found:
-        # The second condition typically handle positive semi-definite cases
-        # that are not catched by the solver yet
-        warnings.warn(f"NPPro exited with status {exitflag}")
-    solution.x = x
-    solution.z = None  # not available yet
-    solution.y = None  # not available yet
-    solution.z_box = None  # not available yet
+    solution.found = result.status in (
+        nppro.Status.OPTIMAL,
+        nppro.Status.OPTIMAL_INACCURATE,
+    )
     solution.extras = {
-        "cost": fval,
-        "iter": iter_,
+        "status": result.status.name,
+        "iter": result.iterations,
+        "message": result.message,
     }
+    if result.status is nppro.Status.OPTIMAL_INACCURATE:
+        warnings.warn(f"NPPro: {result.message}")
+    if solution.found:
+        solution.x = np.array(result.x)
+        solution.obj = float(result.objective)
+        lam_A = np.array(result.lam_A)
+        solution.z = lam_A[:m_ineq]
+        solution.y = lam_A[m_ineq:]
+        solution.z_box = np.array(result.lam_x)
+    elif result.certificate is not None:
+        solution.extras["certificate"] = np.array(result.certificate)
     solution.build_time = solve_start_time - build_start_time
     solution.solve_time = solve_end_time - solve_start_time
     return solution
@@ -156,6 +223,8 @@ def nppro_solve_qp(
     lb: Optional[np.ndarray] = None,
     ub: Optional[np.ndarray] = None,
     initvals: Optional[np.ndarray] = None,
+    verbose: bool = False,
+    presolve: bool = False,
     **kwargs,
 ) -> Optional[np.ndarray]:
     r"""Solve a quadratic program using NPPro.
@@ -178,7 +247,7 @@ def nppro_solve_qp(
     Parameters
     ----------
     P :
-        Positive definite cost matrix.
+        Positive semidefinite cost matrix.
     q :
         Cost vector.
     G :
@@ -194,17 +263,23 @@ def nppro_solve_qp(
     ub :
         Upper bound constraint vector.
     initvals :
-        Warm-start guess vector.
+        Warm-start guess vector for the primal solution.
+    verbose :
+        Set to `True` to print out extra information.
+    presolve :
+        Reduce the rows of the constraint matrix first.
 
     Returns
     -------
     :
-        Solution to the QP, if found, otherwise ``None``.
+        Primal solution to the QP, if found, otherwise ``None``.
 
     Notes
     -----
     See the Notes section in :func:`nppro_solve_problem`.
     """
     problem = Problem(P, q, G, h, A, b, lb, ub)
-    solution = nppro_solve_problem(problem, initvals, **kwargs)
+    solution = nppro_solve_problem(
+        problem, initvals, verbose, presolve, **kwargs
+    )
     return solution.x if solution.found else None

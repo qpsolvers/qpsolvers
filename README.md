@@ -87,7 +87,7 @@ When imported, qpsolvers loads all the solvers it can find and lists them in ``q
 | [jaxopt.OSQP](https://jaxopt.github.io/stable/_autosummary/jaxopt.OSQP.html) | ``jaxopt_osqp`` | Augmented Lagrangian | Dense | Apache-2.0 |
 | [KVXOPT](https://github.com/sanurielf/kvxopt)                                | ``kvxopt``      | Interior point | Dense & Sparse | GPL-3.0 |
 | [MOSEK](https://mosek.com/)                                                  | ``mosek``       | Interior point | Sparse | Commercial |
-| NPPro                                                                        | ``nppro``       | Active set | Dense | Commercial |
+| [NPPro](https://github.com/ottapav/nppro)                                    | ``nppro``       | Active set | Dense | MIT |
 | [OSQP](https://osqp.org/)                                                    | ``osqp``        | Augmented Lagrangian | Sparse | Apache-2.0 |
 | [PDHCG](https://github.com/pdhcg/PDHCG)                                | ``pdhcg``       | Primal-dual hybrid gradient | Dense & Sparse | Apache-2.0 |
 | [PIQP](https://github.com/PREDICT-EPFL/piqp)                                 | ``piqp``        | Proximal interior point | Dense & Sparse | BSD-2-Clause |
