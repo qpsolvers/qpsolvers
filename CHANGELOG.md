@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Avoid integer overflow in dense least-squares conversion
 - Compute solution duality gaps with disabled box bounds
+- pyqpmad: Return dual multipliers of box bounds with `lb[i] == ub[i]`
 - Compute solution duality gaps with disabled infinite inequalities (thanks to @antonsoo)
 - Lift least-squares warm starts when using sparse conversion
 - MOSEK: handle infinite values in linear inequalities
