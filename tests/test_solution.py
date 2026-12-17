@@ -68,7 +68,7 @@ class TestSolution(unittest.TestCase):
                         self.assertTrue(solution.is_optimal(1e-12))
 
     def test_infinite_inequality_nonzero_multiplier(self):
-        """Nonzero multipliers on disabled inequalities remain nonoptimal."""
+        """Nonzero multipliers on disabled inequalities are nonoptimal."""
         problem = Problem(
             np.eye(2),
             np.array([-1.0, -1.0]),
@@ -88,7 +88,7 @@ class TestSolution(unittest.TestCase):
         self.assertFalse(solution.is_optimal(1e-12))
 
     def test_infinite_box_bound_nonzero_multiplier(self):
-        """Nonzero multipliers on disabled box bounds remain nonoptimal."""
+        """Nonzero multipliers on disabled box bounds are nonoptimal."""
         for case in [
             dict(
                 side="upper",
@@ -127,8 +127,54 @@ class TestSolution(unittest.TestCase):
                 self.assertEqual(solution.dual_feasibility(), 1.0)
                 self.assertFalse(solution.is_optimal(1e-12))
 
+    def test_missing_box_bound_nonzero_multiplier(self):
+        """Multipliers on a box side that is not set are nonoptimal.
+
+        In the upper case, the problem is min 1/2 x^2 + x subject to x <= 2,
+        so the optimum is x* = -1. We take x = 0 and z_box = -1:
+
+        - Primal feasibility: x = 0 satisfies x <= 2.
+        - Stationarity: x + 1 + z_box = 0 + 1 - 1 = 0.
+        - Gap: x^T P x + q^T x + ub^T z_box^+ = 0.
+
+        The negative z_box claims an active lower bound at x = 0, but the
+        problem has no lower bound (lb is None). The lower case is the mirror
+        image with lb = -2 and ub left unset.
+        """
+        for case in [
+            dict(
+                side="upper",
+                q=np.array([1.0]),
+                lb=None,
+                ub=np.array([2.0]),
+                z_box=np.array([-1.0]),
+            ),
+            dict(
+                side="lower",
+                q=np.array([-1.0]),
+                lb=np.array([-2.0]),
+                ub=None,
+                z_box=np.array([1.0]),
+            ),
+        ]:
+            with self.subTest(side=case["side"]):
+                problem = Problem(
+                    np.eye(1), case["q"], lb=case["lb"], ub=case["ub"]
+                )
+                solution = Solution(
+                    problem,
+                    found=True,
+                    x=np.array([0.0]),
+                    z_box=case["z_box"],
+                )
+                self.assertEqual(solution.primal_residual(), 0.0)
+                self.assertEqual(solution.dual_residual(), 0.0)
+                self.assertEqual(solution.duality_gap(), 0.0)
+                self.assertEqual(solution.dual_feasibility(), 1.0)
+                self.assertFalse(solution.is_optimal(1e-12))
+
     def test_negative_multiplier(self):
-        """Negative multipliers on linear inequalities remain nonoptimal.
+        """Negative multipliers on linear inequalities are nonoptimal.
 
         The problem here is min 1/2 x^2 subject to 0 <= x <= 2, so the optimum
         is x* = 0. We take x = 1 and z = (-0.5, 0.5):

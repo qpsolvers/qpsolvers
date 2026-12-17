@@ -1,10 +1,11 @@
 [build-system]
-requires = ["flit_core >=2,<4"]
+requires = ["flit_core >=3.11,<4"]
 build-backend = "flit_core.buildapi"
 
 [project]
 name = "qpsolvers"
 readme = "README.md"
+license-files = ["LICENSE", "NOTICE"]
 authors = [
     {name = "Stéphane Caron", email = "stephane.caron@normalesup.org"},
 ]
