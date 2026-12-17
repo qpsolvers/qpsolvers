@@ -229,12 +229,14 @@ class Solution:
         if lb is not None or ub is not None:
             if self.z_box is None:
                 return np.inf
-            if ub is not None:
-                z_box_pos = np.maximum(self.z_box, 0.0)
-                r = max(r, np.max(z_box_pos[ub == np.inf], initial=0.0))
-            if lb is not None:
-                z_box_neg = np.minimum(self.z_box, 0.0)
-                r = max(r, np.max(-z_box_neg[lb == -np.inf], initial=0.0))
+            # A missing bound vector means all bounds on that side are infinite
+            n = self.z_box.shape[0]
+            lb = lb if lb is not None else np.full(n, -np.inf)
+            ub = ub if ub is not None else np.full(n, np.inf)
+            z_box_pos = np.maximum(self.z_box, 0.0)
+            z_box_neg = np.minimum(self.z_box, 0.0)
+            r = max(r, np.max(z_box_pos[ub == np.inf], initial=0.0))
+            r = max(r, np.max(-z_box_neg[lb == -np.inf], initial=0.0))
         return r
 
     def duality_gap(self) -> float:

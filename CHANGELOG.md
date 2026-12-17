@@ -7,10 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.14.0] - 2026-12-17
+
 ### Added
 
 - Helper functions to remove infinite inequalities from problems
-- PDHCG: CPU CI tests and a `pdhcg` installation extra for version 0.4.0+
+- PDHCG: CPU CI tests and a `pdhcg` installation extra for version 0.4.0+ (thanks to @HongpeiLi)
 - Solution: `dual_feasibility()` check on inequality multipliers
 - Tests for the condition number of a problem
 
@@ -18,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - CICD: Don't build qpSWIFT in documentation workflow
 - CVXOPT: drop infinite inequalities rather than clamp them to a large value
-- PDHCG: support per-solve device selection and CPU thread parameters
+- PDHCG: support per-solve device selection and CPU thread parameters (thanks to @HongpeiLi)
 - Solution: `is_optimal()` also checks dual feasibility
 - Transfer copyright notices to a single NOTICE file
 - docs: Update list of supported and unsupported solvers
@@ -26,12 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Avoid integer overflow in dense least-squares conversion
+- Avoid integer overflow in dense least-squares conversion (thanks to @anthonymerx)
 - Compute solution duality gaps with disabled box bounds
-- Compute solution duality gaps with disabled infinite inequalities (thanks to @antonsoo)
-- Lift least-squares warm starts when using sparse conversion
+- Compute solution duality gaps with disabled infinite inequalities (thanks to @anthonymerx)
+- Lift least-squares warm starts when using sparse conversion (thanks to @anthonymerx)
 - MOSEK: handle infinite values in linear inequalities
-- PDHCG: return bound multipliers and build/solve timings; leave failed solutions unset
+- PDHCG: return bound multipliers and build/solve timings; leave failed solutions unset (thanks to @HongpeiLi)
 - PIQP: handle infinite values in linear inequalities
 - SCS: handle infinite values in linear inequalities
 - qpSWIFT: handle infinite values in linear inequalities
@@ -972,7 +974,8 @@ release!
 
 - A changelog :)
 
-[unreleased]: https://github.com/qpsolvers/qpsolvers/compare/v4.13.0...HEAD
+[unreleased]: https://github.com/qpsolvers/qpsolvers/compare/v4.14.0...HEAD
+[4.14.0]: https://github.com/qpsolvers/qpsolvers/releases/tag/v4.14.0
 [4.13.0]: https://github.com/qpsolvers/qpsolvers/releases/tag/v4.13.0
 [4.12.0]: https://github.com/qpsolvers/qpsolvers/releases/tag/v4.12.0
 [4.11.0]: https://github.com/qpsolvers/qpsolvers/releases/tag/v4.11.0
