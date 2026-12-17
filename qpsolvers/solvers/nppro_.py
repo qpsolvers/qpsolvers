@@ -93,7 +93,7 @@ def nppro_solve_problem(
     :
         Solution returned by the solver. Its ``extras`` hold the NPPro
         ``status`` (a name of :class:`nppro.Status`: ``"OPTIMAL"``,
-        ``"OPTIMAL_INACCURATE"``, ``"INFEASIBLE"``, ``"UNBOUNDED"``,
+        ``"SUBOPTIMAL"``, ``"INFEASIBLE"``, ``"UNBOUNDED"``,
         ``"MAX_ITER"``, ``"TIME_LIMIT"``, ``"INTERRUPTED"`` or
         ``"NUMERICAL_ERROR"``), its ``message``, the number of iterations
         ``iter`` and, for infeasible and unbounded problems, the
@@ -136,7 +136,7 @@ def nppro_solve_problem(
     Check out the `NPPro documentation
     <https://github.com/ottapav/nppro>`__ for all available options.
 
-    An ``OPTIMAL_INACCURATE`` status (a KKT point whose residuals miss the
+    A ``SUBOPTIMAL`` status (a KKT point whose residuals miss the
     tolerance by what the rounding errors of the problem allow) counts as
     found, with a warning.
 
@@ -190,14 +190,14 @@ def nppro_solve_problem(
     solution = Solution(problem)
     solution.found = result.status in (
         nppro.Status.OPTIMAL,
-        nppro.Status.OPTIMAL_INACCURATE,
+        nppro.Status.SUBOPTIMAL,
     )
     solution.extras = {
         "status": result.status.name,
         "iter": result.iterations,
         "message": result.message,
     }
-    if result.status is nppro.Status.OPTIMAL_INACCURATE:
+    if result.status is nppro.Status.SUBOPTIMAL:
         warnings.warn(f"NPPro: {result.message}")
     if solution.found:
         solution.x = np.array(result.x)
