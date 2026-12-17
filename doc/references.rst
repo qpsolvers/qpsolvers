@@ -2,6 +2,8 @@
 References
 **********
 
+.. [Otta2025] `NPPro: a Newton projection with proportioning solver for quadratic programming with affine constraints <https://doi.org/10.1080/10556788.2024.2436180>`_, P. Otta, O. Šantin and V. Havlena. Optimization Methods and Software, 2025, 40, no. 3, p. 525-556.
+
 .. [Tracy2024] `On the Differentiability of the Primal-Dual Interior-Point Method <https://arxiv.org/abs/2406.11749>`_, K. Tracy and Z. Manchester. ArXiv, 2024.
 
 .. [Schwan2023] `PIQP: A Proximal Interior-Point Quadratic Programming Solver <https://arxiv.org/abs/2304.00290>`_, R. Schwan, Y. Jiang, D. Kuhn, C.N. Jones. ArXiv, 2023.
