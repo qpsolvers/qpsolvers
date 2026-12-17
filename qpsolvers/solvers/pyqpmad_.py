@@ -185,17 +185,33 @@ def pyqpmad_solve_problem(
                 if j >= n_eq_orig:  # inequality row from G
                     solution.z[j - n_eq_orig] = d
 
-        # Compute equality duals y from KKT stationarity to avoid any
-        # sign-convention ambiguity with qpmad's internal dual storage:
+        # qpmad handles box bounds with lb[i] == ub[i] (up to its tolerance)
+        # as equality constraints, so their duals are not part of the
+        # inequality duals above.
+        fixed = np.empty(0, dtype=int)
+        if lb_qpmad is not None and ub_qpmad is not None:
+            fixed = np.flatnonzero(
+                np.abs(lb_qpmad - ub_qpmad) <= params.tolerance
+            )
+
+        # Compute equality duals y, and duals of fixed box bounds, from KKT
+        # stationarity to avoid any sign-convention ambiguity with qpmad's
+        # internal dual storage:
         #   P x + q + A' y + G' z + z_box = 0
-        #   =>  A' y = -(P x + q + G' z + z_box)
-        if A is not None and n_eq_orig > 0:
+        #   =>  [A' E] [y; z_fixed] = -(P x + q + G' z + z_box)
+        # where E selects the coordinates of fixed box bounds.
+        if n_eq_orig > 0 or fixed.size > 0:
             residual = P @ x + q
             if G is not None and solution.z is not None:
                 residual = residual + G.T @ solution.z
             if solution.z_box is not None:
                 residual = residual + solution.z_box
-            solution.y, _, _, _ = np.linalg.lstsq(A.T, -residual, rcond=None)
+            E = np.eye(n)[:, fixed]
+            M = np.hstack([A.T, E]) if A is not None else E
+            duals, _, _, _ = np.linalg.lstsq(M, -residual, rcond=None)
+            solution.y = duals[:n_eq_orig]
+            if fixed.size > 0:
+                solution.z_box[fixed] = duals[n_eq_orig:]  # type: ignore[index]
 
         solution.extras = {"num_iterations": solver.get_num_iterations()}
     return solution
