@@ -9,8 +9,13 @@ NPPro implements the Newton Projection with Proportioning method
 [Otta2025]_, an active-set method for convex quadratic and linear programs
 with box and affine constraints. It handles positive definite and positive
 semidefinite cost matrices as well as linear programs, and reports verified
-certificates of infeasibility and unboundedness. It is designed for dense
+certificates of infeasibility and unboundedness. It is designed for
 problems of small to medium size.
+
+Sparse matrices are passed on to NPPro, which keeps them sparse from the
+version that provides ``nppro.CsrMatrix`` (older versions make a dense copy).
+NPPro still factorizes densely, so it is listed as a dense solver: its memory
+grows with the square of the number of variables.
 
 **Warm-start:** this solver interface supports warm starting 🔥
 """
@@ -21,6 +26,7 @@ from typing import Any, Optional
 
 import nppro
 import numpy as np
+import scipy.sparse as spa
 
 from ..problem import Problem
 from ..solution import Solution
@@ -64,6 +70,15 @@ def _has_impossible_bound(
         if bound is not None and np.any(bound == bad):
             return True
     return False
+
+
+def _stack(rows: list) -> Any:
+    """Stack the constraint blocks, in CSR format if one of them is sparse."""
+    if not rows:
+        return None
+    if any(spa.issparse(block) for block in rows):
+        return spa.vstack(rows, format="csr")
+    return np.vstack(rows)
 
 
 def nppro_solve_problem(
@@ -145,7 +160,7 @@ def nppro_solve_problem(
     once beforehand to move that cost out of the first solve.
     """
     build_start_time = time.perf_counter()
-    P, q, G, h, A, b, lb, ub = problem.unpack_as_dense()
+    P, q, G, h, A, b, lb, ub = problem.unpack()
     if _has_impossible_bound(h, b, lb, ub):
         solution = Solution(problem)
         solution.found = False
@@ -171,7 +186,7 @@ def nppro_solve_problem(
     nppro_problem = nppro.Problem(
         P,
         q,
-        np.vstack(rows) if rows else None,
+        _stack(rows),
         lb,
         ub,
         np.concatenate(lbA) if lbA else None,

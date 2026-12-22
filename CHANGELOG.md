@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Helper functions to remove infinite inequalities from problems
 - NPPro: CI tests and an `nppro` installation extra (Python 3.12+)
+- NPPro: pass sparse matrices on to nppro instead of making them dense
 - PDHCG: CPU CI tests and a `pdhcg` installation extra for version 0.4.0+
 - Solution: `dual_feasibility()` check on inequality multipliers
 - Tests for the condition number of a problem

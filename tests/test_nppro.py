@@ -7,6 +7,7 @@ import unittest
 import warnings
 
 import numpy as np
+import scipy.sparse as spa
 
 from qpsolvers import Problem
 
@@ -29,6 +30,20 @@ try:
             self.assertTrue(solution.found)
             self.assertTrue(solution.is_optimal(1e-6))
             self.assertEqual(solution.extras["status"], "OPTIMAL")
+
+        def test_sparse_matrices_give_the_same_solution(self):
+            problem = get_sd3310_problem()
+            P, q, G, h, A, b, lb, ub = problem.unpack()
+            sP, sG, sA = (spa.csc_matrix(M) for M in (P, G, A))
+            plain = nppro_solve_problem(problem)
+            for sparse in (
+                Problem(sP, q, sG, h, sA, b, lb, ub),
+                Problem(P, q, sG, h, A, b, lb, ub),  # only one block sparse
+            ):
+                for presolve in (False, True):
+                    solution = nppro_solve_problem(sparse, presolve=presolve)
+                    self.assertTrue(solution.is_optimal(1e-6))
+                    np.testing.assert_allclose(solution.x, plain.x, atol=1e-7)
 
         def test_presolve_gives_the_same_solution(self):
             problem = get_sd3310_problem()
