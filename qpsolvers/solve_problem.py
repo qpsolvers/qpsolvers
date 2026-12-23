@@ -77,7 +77,7 @@ def solve_problem(
     kwargs["initvals"] = initvals
     kwargs["verbose"] = verbose
     try:
-        return solve_function[solver](problem, **kwargs)
+        solution = solve_function[solver](problem, **kwargs)
     except KeyError as e:
         raise SolverNotFound(
             f"'{solver}' does not seem to be installed "
@@ -85,3 +85,7 @@ def solve_problem(
             "listed in https://github.com/qpsolvers/qpsolvers#solvers "
             f"you can install it by `pip install qpsolvers[{solver}]`"
         ) from e
+    if solution.found and solution.obj is None and solution.x is not None:
+        P, q, x = problem.P, problem.q, solution.x
+        solution.obj = float(0.5 * x.dot(P @ x) + q.dot(x))
+    return solution
