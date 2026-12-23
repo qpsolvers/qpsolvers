@@ -174,7 +174,7 @@ def scs_solve_problem(
             data["A"] = A
             data["b"] = b
             cone["z"] = b.shape[0]  # zero cone
-    elif G is not None and h is not None:
+    elif G is not None and h is not None and h.size > 0:
         data["A"] = G
         data["b"] = h
         cone["l"] = h.shape[0]  # positive cone

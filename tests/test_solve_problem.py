@@ -10,7 +10,7 @@ import unittest
 import numpy as np
 from numpy.linalg import norm
 
-from qpsolvers import available_solvers, solve_problem
+from qpsolvers import Problem, available_solvers, solve_problem
 from qpsolvers.problems import (
     get_qpgurabs,
     get_qpgurdu,
@@ -518,6 +518,40 @@ class TestSolveProblem(unittest.TestCase):
 
         return test
 
+    @staticmethod
+    def get_test_all_infinite_inequalities(solver: str):
+        """Problem where all inequalities are infinite.
+
+        Parameters
+        ----------
+        solver :
+            Name of the solver to test.
+
+        Returns
+        -------
+        :
+            Test function for that solver.
+        """
+
+        def test(self):
+            P, q = np.eye(2), np.array([1.0, 1.0])
+            inf = np.full(2, np.inf)
+            for kwargs in (
+                {"G": np.eye(2), "h": inf},
+                {"lb": -inf},
+                {"ub": inf},
+            ):
+                with self.subTest(constraints=list(kwargs)):
+                    problem = Problem(P, q, **kwargs)
+                    solution = solve_problem(problem, solver=solver)
+                    self.assertTrue(solution.found, f"{solver=}")
+                    self.assertTrue(
+                        np.allclose(solution.x, [-1.0, -1.0]), f"{solver=}"
+                    )
+                    self.assertTrue(solution.is_optimal(1e-6), f"{solver=}")
+
+        return test
+
 
 # Generate test fixtures for each solver
 for solver in available_solvers:
@@ -593,4 +627,10 @@ for solver in available_solvers:
             TestSolveProblem,
             f"test_qpgureq_{solver}",
             TestSolveProblem.get_test_qpgureq(solver),
+        )
+    if solver in ["qtqp", "scs"]:
+        setattr(
+            TestSolveProblem,
+            f"test_all_infinite_inequalities_{solver}",
+            TestSolveProblem.get_test_all_infinite_inequalities(solver),
         )
