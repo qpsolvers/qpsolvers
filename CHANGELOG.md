@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- pyqpmad: Do not overwrite a Fortran-ordered cost matrix `P`
+
 ## [4.14.0] - 2026-12-17
 
 ### Added
