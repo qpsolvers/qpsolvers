@@ -149,7 +149,7 @@ def clarabel_solve_problem(
 
     solution.x = np.array(result.x)
     meq = A.shape[0] if A is not None else 0
-    solution.y = result.z[:meq] if meq > 0 else np.empty((0,))
+    solution.y = np.array(result.z[:meq])
     if G is not None:
         z, z_box = split_dual_linear_box(np.array(result.z[meq:]), lb, ub)
         solution.z = z
