@@ -11,12 +11,16 @@ import warnings
 import numpy as np
 import scipy.sparse as spa
 
+from qpsolvers import Problem
 from qpsolvers.exceptions import ProblemError
 
 from .problems import get_sd3310_problem
 
 try:
-    from qpsolvers.solvers.pyqpmad_ import pyqpmad_solve_qp
+    from qpsolvers.solvers.pyqpmad_ import (
+        pyqpmad_solve_problem,
+        pyqpmad_solve_qp,
+    )
 
     class TestPyqpmad(unittest.TestCase):
         """Test fixture for the pyqpmad solver."""
@@ -32,6 +36,21 @@ try:
             P = spa.csc_matrix(P)
             with self.assertRaises(ProblemError):
                 pyqpmad_solve_qp(P, q, G, h, A, b)
+
+        def test_cost_matrix_unchanged(self):
+            """Solving does not overwrite a Fortran-ordered cost matrix."""
+            P = np.array([[4.0, 1.0], [1.0, 2.0]], order="F")
+            P_before = P.copy()
+            q = np.array([1.0, -2.0])
+            A = np.array([[1.0, 1.0]])
+            b = np.array([1.0])
+            problem = Problem(P, q, A=A, b=b)
+            for _ in range(2):
+                solution = pyqpmad_solve_problem(problem)
+                self.assertTrue(np.array_equal(P, P_before))
+                # Reference values from solving the KKT system by hand
+                self.assertTrue(np.allclose(solution.x, [-0.5, 1.5]))
+                self.assertTrue(np.allclose(solution.y, [-0.5]))
 
         def test_box_constraints(self):
             """Test solving a problem with only box constraints."""

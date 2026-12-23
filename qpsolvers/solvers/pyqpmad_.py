@@ -97,8 +97,9 @@ def pyqpmad_solve_problem(
         Alb_qpmad = lb_G if Alb_qpmad is None else hstack([Alb_qpmad, lb_G])
         Aub_qpmad = h if Aub_qpmad is None else hstack([Aub_qpmad, h])
 
-    # qpmad requires the Hessian in Fortran (column-major) order.
-    H_qpmad = np.asfortranarray(P, dtype=np.float64)
+    # qpmad requires the Hessian in Fortran (column-major) order. It
+    # factorizes the Hessian in place, so we always pass a copy.
+    H_qpmad = np.array(P, dtype=np.float64, order="F")
     if A_qpmad is not None:
         A_qpmad = np.asfortranarray(A_qpmad, dtype=np.float64)
 
