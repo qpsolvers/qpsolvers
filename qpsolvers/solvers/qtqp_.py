@@ -119,7 +119,7 @@ def qtqp_solve_problem(
     P, G, A = ensure_sparse_matrices("qtqp", P, G, A)
 
     # Check for unconstrained case
-    if G is None and A is None:
+    if A is None and (G is None or G.shape[0] == 0):
         warnings.warn(
             "QP is unconstrained: solving with SciPy's LSQR rather than QTQP"
         )

@@ -31,7 +31,7 @@ def solve_unconstrained(problem: Problem) -> Solution:
     ValueError
         If the quadratic program is not unbounded below.
     """
-    P, q, _, _, _, _, _, _ = problem.unpack()
+    P, q, _, h, _, _, lb, ub = problem.unpack()
     solution = Solution(problem)
     solution.x = lsqr(P, -q)[0]
     cost_check = np.linalg.norm(P @ solution.x + q)
@@ -41,4 +41,9 @@ def solve_unconstrained(problem: Problem) -> Solution:
             "q has component in the nullspace of P"
         )
     solution.found = True
+    # Only infinite inequalities can remain here, their multipliers are zero
+    if h is not None:
+        solution.z = np.zeros(h.shape)
+    if lb is not None or ub is not None:
+        solution.z_box = np.zeros(q.shape)
     return solution
