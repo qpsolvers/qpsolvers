@@ -10,8 +10,9 @@ import warnings
 
 try:
     import jax.numpy as jnp
+    import numpy as np
 
-    from qpsolvers import solve_qp
+    from qpsolvers import Problem, solve_problem, solve_qp
 
     class TestKVXOPT(unittest.TestCase):
         """Test fixture for the KVXOPT solver."""
@@ -33,6 +34,21 @@ try:
             b = jnp.array([1.0])
             x = solve_qp(P, q, G, h, A, b, solver="jaxopt_osqp")
             self.assertIsNotNone(x)
+
+        def test_no_inequality_multipliers(self):
+            """Multipliers are empty arrays when there is no inequality."""
+            P = np.array([[2.0, 0.0], [0.0, 2.0]])
+            q = np.array([-2.0, -4.0])
+            A = np.array([[1.0, 1.0]])
+            b = np.array([1.0])
+            problem = Problem(P, q, A=A, b=b)
+            solution = solve_problem(problem, solver="jaxopt_osqp")
+            self.assertTrue(solution.found)
+            self.assertEqual(solution.y.shape, (1,))
+            for multipliers in (solution.z, solution.z_box):
+                self.assertIsInstance(multipliers, np.ndarray)
+                self.assertEqual(multipliers.shape, (0,))
+                self.assertTrue(np.issubdtype(multipliers.dtype, np.floating))
 
 except ImportError as exn:  # in case the solver is not installed
     warnings.warn(f"Skipping jaxopt.OSQP tests: {exn}")

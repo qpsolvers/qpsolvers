@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- jaxopt.OSQP: return empty inequality multipliers when there is no inequality
+
 ## [4.14.0] - 2026-12-17
 
 ### Added
