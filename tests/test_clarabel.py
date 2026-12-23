@@ -8,6 +8,8 @@
 import unittest
 import warnings
 
+import numpy as np
+
 from qpsolvers.problems import get_qpsut01
 
 try:
@@ -26,6 +28,13 @@ try:
             self.assertEqual(status, clarabel.SolverStatus.MaxTime)
             # See https://github.com/oxfordcontrol/Clarabel.rs/issues/10
             self.assertFalse(status != clarabel.SolverStatus.MaxTime)
+
+        def test_equality_multipliers_type(self):
+            """Equality multipliers are returned as a NumPy array."""
+            problem, _ = get_qpsut01()
+            solution = clarabel_solve_problem(problem)
+            self.assertIsInstance(solution.y, np.ndarray)
+            self.assertEqual(solution.y.shape, problem.b.shape)
 
         def test_status(self):
             """Check that result status is consistent with its string repr.
