@@ -94,8 +94,13 @@ def jaxopt_osqp_solve_problem(
 
     # split the dual variables into
     # the box constraints and the linear constraints
+    dual_ineq = (
+        np.array(result.params.dual_ineq)
+        if result.params.dual_ineq is not None
+        else np.empty((0,))
+    )
     solution.z, solution.z_box = split_dual_linear_box(
-        np.array(result.params.dual_ineq), problem.lb, problem.ub
+        dual_ineq, problem.lb, problem.ub
     )
 
     solution.extras = {
