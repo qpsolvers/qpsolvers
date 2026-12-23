@@ -10,7 +10,7 @@ import unittest
 import numpy as np
 from numpy.linalg import norm
 
-from qpsolvers import available_solvers, solve_problem
+from qpsolvers import Problem, available_solvers, solve_problem
 from qpsolvers.problems import (
     get_qpgurabs,
     get_qpgurdu,
@@ -102,6 +102,39 @@ class TestSolveProblem(unittest.TestCase):
                 eps_abs,
                 f"{solver=}",
             )
+
+        return test
+
+    @staticmethod
+    def get_test_objective_value(solver: str):
+        """Check the value of the primal objective.
+
+        Parameters
+        ----------
+        solver :
+            Name of the solver to test.
+
+        Returns
+        -------
+        :
+            Test function for that solver.
+        """
+
+        def test(self):
+            problem = Problem(
+                np.eye(2),
+                np.array([1.0, 1.0]),
+                np.array([[1.0, 0.0]]),
+                np.array([1.0]),
+            )
+            solution = solve_problem(
+                problem, solver=solver,
+                **SOLVER_OPTIONS.get(solver, {}),
+            )
+            # The optimum is x = [-1, -1], where 0.5 x'x + q'x = -1
+            self.assertTrue(solution.found, f"{solver=}")
+            self.assertIsNotNone(solution.obj, f"{solver=}")
+            self.assertAlmostEqual(solution.obj, -1.0, 3, f"{solver=}")
 
         return test
 
@@ -531,6 +564,13 @@ for solver in available_solvers:
         f"test_qpsut02_{solver}",
         TestSolveProblem.get_test_qpsut02(solver),
     )
+    # qpax: does not find a solution to this problem
+    if solver != "qpax":
+        setattr(
+            TestSolveProblem,
+            f"test_objective_value_{solver}",
+            TestSolveProblem.get_test_objective_value(solver),
+        )
     if solver not in ["ecos", "mosek", "qpswift", "qtqp"]:
         # ECOS: https://github.com/embotech/ecos-python/issues/49
         # MOSEK: https://github.com/qpsolvers/qpsolvers/issues/229
