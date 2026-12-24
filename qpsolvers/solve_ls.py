@@ -102,7 +102,7 @@ def __solve_sparse_ls(
             [A, Rx_minus_y],
             format="csc",
         )
-        b = np.hstack([b, s])
+        b = np.hstack([b, np.asarray(s).reshape(-1)])
     else:  # no input equality constraint
         A = Rx_minus_y
         b = s
