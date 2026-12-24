@@ -152,6 +152,26 @@ class TestSolveLS(unittest.TestCase):
                 self.assertIsNotNone(x)
                 self.assertLess(norm(x - np.array([0.7, 0.2])), 1e-4)
 
+    def test_sparse_conversion_column_vector(self):
+        """Sparse conversion accepts a column vector with equalities."""
+        R, s, G, h, A, b, solution = self.get_problem_and_solution()
+        for solver in ["clarabel", "highs", "scs"]:
+            if solver not in available_solvers:
+                continue
+            with self.subTest(solver=solver):
+                x = solve_ls(
+                    spa.csc_matrix(R),
+                    s.reshape((3, 1)),
+                    G,
+                    h,
+                    A,
+                    b,
+                    solver=solver,
+                    sparse_conversion=True,
+                )
+                self.assertIsNotNone(x)
+                self.assertLess(norm(x - solution), 1e-4)
+
     @staticmethod
     def get_test_integer_normal_equations(solver: str):
         """Check integer products and negation before solver conversion."""
