@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- NPPro: CI tests and an `nppro` installation extra (Python 3.12+)
+- NPPro: pass sparse matrices on to nppro instead of making them dense
+
+### Changed
+
+- NPPro: replace the commercial C++ interface by the open-source (MIT) Python package, which adds positive semidefinite and linear programs, dual multipliers, certificates of infeasibility and unboundedness, warm start and an optional presolve
+
 ## [4.14.0] - 2026-12-17
 
 ### Added
