@@ -101,6 +101,8 @@ def daqp_solve_problem(
             bupper[ms : ms + mineq] = h
         if meq > 0:
             bupper[ms + mineq :] = b
+    if meq > 0:  # equality rows have equal lower and upper bounds
+        blower[ms + mineq :] = b
 
     # Build constraint matrix; stack only when both blocks are present
     if mineq > 0 and meq > 0:
